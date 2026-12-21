@@ -68,6 +68,16 @@ We started with the simplest chain that could work: boost converter → 50 Hz sq
 
 ![DC bus voltage under the two control schemes](images/control-comparison.png)
 
+Both curves come from the Python switched model, where voltage-mode control settles near 297 V. The first Simulink run of the same scheme averaged 324.8 V. The exact value differs between the two models, but neither reaches 380 V.
+
+<details>
+<summary><b>Prototype block diagram and waveforms (corrected control)</b></summary>
+
+![Prototype block diagram](images/prototype-block.png)
+![Prototype waveforms](images/prototype-waveforms.png)
+
+</details>
+
 The [interactive presentation](docs/Inverter_Presentation.html) covers this prototype, with live animations of each stage. Download the file and open it in a browser.
 
 ![Interactive presentation](images/presentation.png)
@@ -97,7 +107,7 @@ simulation/   Python switched-model simulations
 ## Scope and limitations
 
 - **Simulation only.** No hardware was built.
-- The prototype's first run used Simulink with Simscape Electrical. The corrected controller and the final SPWM stage were simulated with the Python models in this repository.
+- The prototype's first run used Simulink with Simscape Electrical. That model is not included here. The corrected controller and the final SPWM stage were simulated with the Python models in this repository.
 - The final simulation uses ideal switches and an ideal 380 V link. The push-pull stage was sized analytically, not simulated, so the 88 % efficiency figure is a design target.
 - The SPWM stage runs open loop. The modulation index was set to 0.834 to make up for the filter drop.
 
