@@ -128,9 +128,8 @@ simulation/   Python switched-model simulations
 
 ## Team
 
-**Talia Haddad** ([@haddadtalia](https://github.com/haddadtalia)) and **Roy Chahine**
-Instructor: Dr. Joseph Bou Harb
+**Talia Haddad** ([@haddadtalia](https://github.com/haddadtalia)), with one teammate. This was a two-person course project.
 
 ---
 
-© 2026 Talia Haddad and Roy Chahine. All rights reserved.
+© 2026 the project authors. All rights reserved.
