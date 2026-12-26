@@ -1,6 +1,6 @@
 # Corrections to the report
 
-`Inverter_Report.pdf` is the original course report, unchanged except that student IDs were removed. A later review found the problems below. The README, code and diagrams in this repository use the corrected values.
+`Inverter_Report.pdf` is the original course report, unchanged except that student IDs and some names were removed. A later review found the problems below. The README, code and diagrams in this repository use the corrected values.
 
 ## 1. Transformer ratio: 22, not 11
 
