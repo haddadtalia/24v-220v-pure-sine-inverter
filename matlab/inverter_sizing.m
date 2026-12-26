@@ -1,5 +1,6 @@
 %% MCE 571 - Option 4: 24V DC to 220V AC Pure Sine Wave Inverter (Apartment)
-% Sizing calculations only. Reproduces the values in Chapter 2 of the report.
+% Sizing calculations only. Section 3 corrects the transformer ratio in the
+% report (see docs/CORRECTIONS.md); the other values match Chapter 2.
 clear; clc;
 
 %% 1. Apartment & system specifications
@@ -18,10 +19,12 @@ Z_mag = V_ac_rms^2 / S_out;  phi = acos(pf);
 R_load = Z_mag*cos(phi);  X_load = Z_mag*sin(phi);  L_load = X_load/w0;
 
 %% 3. Push-pull HF boost stage (24V -> 380V)
-f_sw1 = 25e3; D_max = 0.85; V_f_diode = 2.0;
-n_calc = (V_bus + V_f_diode) / (2*D_max*V_dc_min);
+% D is the total on-time of both switches, so V_bus = n*D*V_in - V_rect
+f_sw1 = 25e3; D_max = 0.85; V_rect = 4.0;   % two diode drops, bridge rectifier
+n_calc = (V_bus + V_rect) / (D_max*V_dc_min);
 n_tr = ceil(n_calc);
-D = (V_bus + V_f_diode) ./ (2*n_tr*[V_dc_min V_dc_nom V_dc_max]);
+D = (V_bus + V_rect) ./ (n_tr*[V_dc_min V_dc_nom V_dc_max]);
+V_diode = n_tr * V_dc_max;                  % reverse voltage on each diode
 
 %% 4. DC link, H-bridge SPWM and LC filter (380V -> 220V RMS)
 C_bus = 1360e-6; dV_bus = S_out/(w0*C_bus*V_bus);
@@ -29,6 +32,7 @@ f_sw2 = 20e3; ma = V_ac_pk / V_bus;
 fc = 1000; dI_pp = 0.20*I_ac_pk;
 Lf_calc = V_bus / (4*f_sw2*dI_pp);
 Lf = 1.8e-3; Cf = 1/((2*pi*fc)^2*Lf);
+R_damp = 20; C_damp = 14e-6;                % damping branch, chosen by simulation
 
 %% 5. Summary
 fprintf('Apparent power        %8.0f VA\n', S_out);
@@ -37,7 +41,9 @@ fprintf('Battery current       %8.1f A nominal, %.1f A max\n', I_dc_nom, I_dc_ma
 fprintf('Equivalent load       %8.2f ohm + %.1f mH\n', R_load, L_load*1e3);
 fprintf('Turns ratio           %8.2f -> %d\n', n_calc, n_tr);
 fprintf('Duty at 21/24/28.8 V  %8.2f / %.2f / %.2f\n', D);
+fprintf('Diode reverse voltage %8.0f V\n', V_diode);
 fprintf('DC-link ripple        %8.1f V pk-pk\n', dV_bus);
 fprintf('Modulation index      %8.3f\n', ma);
 fprintf('Filter inductor       %8.2f mH min -> %.1f mH\n', Lf_calc*1e3, Lf*1e3);
 fprintf('Filter capacitor      %8.2f uF -> 14 uF\n', Cf*1e6);
+fprintf('Damping branch        %8.0f ohm + %.0f uF\n', R_damp, C_damp*1e6);
