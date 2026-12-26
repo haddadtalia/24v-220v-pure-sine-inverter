@@ -6,7 +6,7 @@
 ![Status](https://img.shields.io/badge/Status-simulation%20only-orange)
 ![Course](https://img.shields.io/badge/MCE%20571-Power%20Electronics-555)
 
-Design and simulation of a **2.5 kVA single-phase inverter** that powers an apartment from a 24 V photovoltaic battery bank. A 25 kHz push-pull converter raises the battery voltage to a 380 V DC link, and a full bridge driven by 20 kHz unipolar SPWM shapes it into a 220 V, 50 Hz sine wave with **0.85 % simulated THD**.
+Design and simulation of a **2.5 kVA single-phase inverter** that powers an apartment from a 24 V photovoltaic battery bank. A 25 kHz push-pull converter raises the battery voltage to a 380 V DC link, and a full bridge driven by 20 kHz unipolar SPWM shapes it into a 220 V, 50 Hz sine wave with **1.1 % simulated THD**, dead time included.
 
 ![System architecture](images/block-diagram.png)
 
@@ -16,15 +16,25 @@ Design and simulation of a **2.5 kVA single-phase inverter** that powers an apar
 
 ## Results
 
-Full load, final SPWM stage fed from an ideal 380 V DC link:
+Full load, SPWM stage fed from an ideal 380 V DC link, with 1.5 µs dead time:
 
 | Quantity | Target | Simulated |
 |---|---|---|
-| Output voltage | 220 V RMS, 50 Hz | **220.3 V RMS, 50 Hz** |
-| Output current | 11.36 A RMS | 11.38 A RMS |
-| Power factor | 0.80 | 0.80 (36.9° lag) |
-| Active / apparent power | 2000 W / 2500 VA | 2005 W / 2507 VA |
-| Voltage THD | < 3 % | **0.85 %** |
+| Output voltage | 220 V RMS, 50 Hz | **220.6 V RMS, 50 Hz** |
+| Output current | 11.36 A RMS | 11.39 A RMS |
+| Power factor | 0.80 | 0.80 |
+| Active / apparent power | 2000 W / 2500 VA | 2011 W / 2514 VA |
+| Voltage THD | < 3 % | **1.1 %** |
+
+**Dead time matters.** It protects the bridge from short circuits, but it also distorts the output:
+
+| Case | Output | THD |
+|---|---|---|
+| No dead time (not realistic) | 220.3 V | 0.15 % |
+| 1.5 µs dead time, nothing done about it | 203.7 V | 6.1 % |
+| **Dead-time compensation + damped filter (final)** | **220.6 V** | **1.1 %** |
+
+The compensation shifts the PWM reference according to the direction of the inductor current. The damping branch stops the LC filter from amplifying harmonics near its 1 kHz resonance, and costs about 19 W.
 
 ![Bridge voltage, output voltage and load current](images/final-waveforms.png)
 
@@ -33,10 +43,10 @@ Full load, final SPWM stage fed from an ideal 380 V DC link:
 | Block | Design values |
 |---|---|
 | Input | 24 V battery (21–28.8 V), 94.7 A nominal, 108.2 A maximum |
-| Stage 1: push-pull DC–DC | 25 kHz, HF transformer n = 11, SG3525 controller, duty 0.60–0.83 |
+| Stage 1: push-pull DC–DC | 25 kHz, HF transformer n = 22, bridge rectifier with 800 V diodes, SG3525 controller, duty 0.61–0.83 |
 | DC link | 380 V, 1360 µF (≈ 15 V pk-pk ripple at 100 Hz) |
 | Stage 2: full bridge | 650 V MOSFETs/IGBTs, IR2110 drivers, unipolar SPWM at 20 kHz, m<sub>a</sub> ≈ 0.82 |
-| Output filter | L<sub>f</sub> = 1.8 mH, C<sub>f</sub> = 14 µF (f<sub>c</sub> ≈ 1 kHz) |
+| Output filter | L<sub>f</sub> = 1.8 mH, C<sub>f</sub> = 14 µF (f<sub>c</sub> ≈ 1 kHz), damping branch 20 Ω + 14 µF |
 | Load | 2 kW at cos φ = 0.8 (15.49 Ω + 37.0 mH) |
 | Protection | 21 V under-voltage lock-out, 125 A DC fuse, 1.5 µs dead time, 16 A AC breaker |
 
@@ -52,8 +62,8 @@ Full load, final SPWM stage fed from an ideal 380 V DC link:
 **Unipolar SPWM.** The ripple appears at twice the carrier frequency (40 kHz), so the filter can be small.
 ![SPWM principle](images/spwm-principle.png)
 
-**Output spectrum**
-![Output spectrum](images/final-spectrum.png)
+**Output harmonics, before and after the fix**
+![Output harmonics](images/final-spectrum.png)
 
 </details>
 
@@ -64,7 +74,7 @@ We started with the simplest chain that could work: boost converter → 50 Hz sq
 | Problem in the prototype | What we did |
 |---|---|
 | 24 → 380 V needs a **94 % duty cycle**. Voltage-mode PI control overshot, then sagged (324.8 V average in Simulink instead of 380 V). | **Average current-mode control** held the bus at 380.0 V in the switched model. The final design gets its gain from a transformer instead. |
-| Filtering a 50 Hz square wave needed a **1.3 H inductor** and still left 5.3 % THD. | **20 kHz SPWM** moves the harmonics to 40 kHz. The inductor drops to 1.8 mH and THD to 0.85 %. |
+| Filtering a 50 Hz square wave needed a **1.3 H inductor** and still left 5.3 % THD. | **20 kHz SPWM** moves the harmonics to 40 kHz. The inductor drops to 1.8 mH and THD to 1.1 %. |
 
 ![DC bus voltage under the two control schemes](images/control-comparison.png)
 
@@ -82,15 +92,18 @@ The [interactive presentation](docs/Inverter_Presentation.html) covers this prot
 
 ![Interactive presentation](images/presentation.png)
 
+> **Corrected since the course report.** The report used a transformer ratio of 11 and left dead time out of the simulation. This README and the code use the corrected design. Details are in [`docs/CORRECTIONS.md`](docs/CORRECTIONS.md).
+
 ## Run it
 
 ```bash
 cd simulation
 pip install -r requirements.txt
-python sim_spwm_inverter.py      # final design (optional argument: modulation index)
+python sim_spwm_inverter.py      # final design, with and without dead time
+python check_push_pull.py        # transformer ratio check
 python sim_prototype.py cm       # prototype, average current-mode control
 python sim_prototype.py vm       # prototype, voltage-mode PI control
-python plot_results.py           # plots the results
+python plot_results.py           # redraws the result figures
 ```
 
 The sizing calculations are in [`matlab/inverter_sizing.m`](matlab/inverter_sizing.m) and need only base MATLAB.
@@ -98,7 +111,7 @@ The sizing calculations are in [`matlab/inverter_sizing.m`](matlab/inverter_sizi
 ## Repository structure
 
 ```
-docs/         Full report (PDF) and interactive presentation (HTML)
+docs/         Full report (PDF), corrections, and interactive presentation (HTML)
 images/       Schematics, block diagrams and simulation plots
 matlab/       Sizing script
 simulation/   Python switched-model simulations
@@ -108,10 +121,10 @@ simulation/   Python switched-model simulations
 
 - **Simulation only.** No hardware was built.
 - The prototype's first run used Simulink with Simscape Electrical. That model is not included here. The corrected controller and the final SPWM stage were simulated with the Python models in this repository.
-- The final simulation uses ideal switches and an ideal 380 V link. The push-pull stage was sized analytically, not simulated, so the 88 % efficiency figure is a design target.
-- The SPWM stage runs open loop. The modulation index was set to 0.834 to make up for the filter drop.
+- The final simulation uses ideal switches and an ideal 380 V link. The push-pull stage has only an ideal voltage check, so the 88 % efficiency figure is a design target.
+- The SPWM stage runs open loop. The modulation index is fixed at 0.834, so the output rises by up to about 6 V at light load.
 
-**Next steps:** closed voltage loop, damping for the 1 kHz LC resonance, a push-pull model with transformer losses, and a reduced-power hardware prototype.
+**Next steps:** closed voltage loop, a push-pull model with transformer losses, and a reduced-power hardware prototype.
 
 ## Team
 
